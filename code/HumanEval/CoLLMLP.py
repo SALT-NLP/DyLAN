@@ -205,7 +205,7 @@ class CoLLMLP:
         return final_res
 
     def all_tests_and_get_final_result(self, question, unit_tests, entry_point):
-        candidates = [self.nodes[idx].get_answer() for idx in range(self.agents) if isinstance(self.nodes[idx], LLMNeuron) and self.nodes[idx].active]
+        candidates = [self.nodes[idx].get_answer() for idx in range(len(self.nodes)) if isinstance(self.nodes[idx], LLMNeuron) and self.nodes[idx].active]
         candidates = [self.cut_def_question(cand, question, entry_point) for cand in candidates]
         python_codes = []
         for cand in candidates:
