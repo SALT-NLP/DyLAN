@@ -31,6 +31,25 @@ We further design an automatic agent team optimization algorithm based on an uns
 
 We provide the code and experiment records of our paper. The code is in `code` folder, and the experiment records are in `exp` folder. We also provide a demo for arbitrary queries.
 
+## Implementation updates and reproducibility (20261231)
+
+I recently initiated a review of our code and archived experiments with the assistance of coding agents. During this review, I identified a discrepancy in the public release and two implementation issues.
+
+**Original implementation (`main` branch).** An answer collection issue is identified for HumanEval experiments. I confirmed that the original HumanEval experiments considered active writers from all rounds for final answer selection, whereas the released code had been outdated. The one-line correction from `range(self.agents)` to `range(len(self.nodes))` restores the implementation used to obtain the published results. 
+
+The original experimental records remain unchanged.
+
+**Additional fixes (`main-v2` branch).**
+
+- **Agent Team Reformation (MMLU and HumanEval).** The agents activated could differ from those selected by the ranker. The implementation mistakenly used positions in a shuffled execution order instead of agent IDs when applying the selection mask. The corrected implementation matches agents by their IDs. MATH experiments were unaffected because the ranker was not used in that setting.
+- **Agent Role Failure (HumanEval).** Syntax Checker fails to properly function. The corrected implementation explicitly checks the syntax of generated code and assigns zero credit when no candidate passes.
+
+In the archived runs, the affected ranking step was reached by 9.26% (260/2,809, 7 agents) and 6.16% (173/2,809, 4 agents) of MMLU examples, and 97.56% (160/164, GPT-3.5 Turbo) and 83.54% (137/164, GPT-4) of HumanEval examples. These figures indicate potential exposure to the indexing issue and do not imply corresponding changes in answers or benchmark scores.
+
+These were unintentional oversights. I apologize for any difficulties they may have caused in reproducing our work.
+
+*Zijun Liu, first author*
+
 ## Structure of the folder
 
 - `code`: Code of DyLAN.

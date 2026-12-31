@@ -333,7 +333,8 @@ class CoLLMLP:
             random.shuffle(loop_indices)
             idxs = []
             for idx, node_idx in enumerate(loop_indices):
-                if idx in idx_mask:
+                # The mask holds role IDs, independent of this shuffled iteration order.
+                if node_idx % (self.agents + self.judges) in idx_mask:
                     print(rid, idx)
                     self.nodes[node_idx].activate(question)
                     resp_cnt += 1
@@ -355,22 +356,23 @@ class CoLLMLP:
         flag_last = False
         for rid in range(self.rounds-1, -1, -1):
             if not flag_last:
-                if len([idx for idx in range((self.agents+self.judges)*rid, (self.agents+self.judges)*rid+self.agents) if self.nodes[idx].active]) > 0:
-                    flag_last = True
-                else:
+                start = rid * (self.agents + self.judges)
+                writer_ids = range(start, start + self.agents)
+                active = [idx for idx in writer_ids if self.nodes[idx].active]
+                if not active:
                     continue
+                flag_last = True
 
-                # if rid == self.rounds-1:
-                    # candidates = [idx for idx in range((self.agents+self.judges)*rid, (self.agents+self.judges)*rid+self.agents) if self.nodes[idx].active and check_function_result(self.nodes[idx].get_answer())]
-                # else:
-                    # candidates = [idx for idx in range((self.agents+self.judges)*rid, (self.agents+self.judges)*rid+self.agents) if self.nodes[idx].active and self.cmp_res(self.cut_def_question(self.nodes[idx].get_answer(), question), result)]
-                candidates = [idx for idx in range((self.agents+self.judges)*rid, (self.agents+self.judges)*rid+self.agents) if self.nodes[idx].active and check_function_result(question + "\n" + self.cut_def_question(self.nodes[idx].get_answer(), question, entry_point))]
-                ave_w = 1 / len(candidates)
-                for idx in range((self.agents+self.judges)*rid, (self.agents+self.judges)*rid+self.agents):
-                    if idx in candidates:
-                        self.nodes[idx].importance = ave_w
-                    else:
-                        self.nodes[idx].importance = 0
+                candidates = set()
+                for idx in active:
+                    body = self.cut_def_question(self.nodes[idx].get_answer(), question, entry_point)
+                    if check_function_result(question + "\n" + body)["passed"]:
+                        candidates.add(idx)
+
+                # If no active writer passes, this example contributes zero AIS.
+                ave_w = 1.0 / len(candidates) if candidates else 0.0
+                for idx in writer_ids:
+                    self.nodes[idx].importance = ave_w if idx in candidates else 0.0
             else:
                 for idx in range((self.agents+self.judges)*rid+self.agents, (self.agents+self.judges)*(rid+1)):
                     self.nodes[idx].importance = 0
