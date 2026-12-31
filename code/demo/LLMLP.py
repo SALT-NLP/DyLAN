@@ -141,7 +141,7 @@ class LLMLP:
             random.shuffle(loop_indices)
             idxs = []
             for idx, node_idx in enumerate(loop_indices):
-                if idx in idx_mask:
+                if node_idx % self.agents in idx_mask:
                     self.nodes[node_idx].activate(question)
                     resp_cnt += 1
                     total_prompt_tokens += self.nodes[node_idx].prompt_tokens
